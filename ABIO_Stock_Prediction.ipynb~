@@ -1,0 +1,555 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "0638df5c",
+   "metadata": {},
+   "source": []
+  },
+  {
+   "cell_type": "code",
+   "id": "814b0648",
+   "metadata": {},
+   "source": [
+    "import pandas as pd"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "eba0d70e",
+   "metadata": {},
+   "source": [
+    "ind_df = pd.read_csv(\"ABIO.csv\")"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "3e645dcd",
+   "metadata": {
+    "scrolled": true
+   },
+   "source": [
+    "# Exploratory data analysis"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "22e0bce8",
+   "metadata": {
+    "scrolled": false
+   },
+   "source": [
+    "ind_df.head()      # First 5 rows"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "0f6cc0a0",
+   "metadata": {},
+   "source": [
+    "ind_df.info()      # Data types, missing values"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "47b8d4cd",
+   "metadata": {
+    "scrolled": false,
+    "ExecuteTime": {
+     "end_time": "2026-04-07T13:37:07.201812700Z",
+     "start_time": "2026-04-07T13:37:07.079638500Z"
+    }
+   },
+   "source": [
+    "ind_df.describe() # Stats (mean, std, etc.)"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "34f901d6",
+   "metadata": {},
+   "source": [
+    "ind_df.tail()  # Last 5 rows"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "30fadb90",
+   "metadata": {
+    "scrolled": true
+   },
+   "source": [
+    "ind_df.shape"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "c172c560",
+   "metadata": {
+    "scrolled": false
+   },
+   "source": [
+    "# Convert 'Date' column to datetime\n",
+    "ind_df['Date'] = pd.to_datetime(ind_df['Date'])\n",
+    "ind_df.info('0')"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "6a386faa",
+   "metadata": {},
+   "source": [
+    "# Filter for date range\n",
+    "ind_df = ind_df[(ind_df['Date'] >= '2015-01-01') & (ind_df['Date'] <= '2020-04-01')]\n",
+    "ind_df.shape"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "178927f4",
+   "metadata": {},
+   "source": [
+    "# Select columns\n",
+    "prices = ind_df['Close']\n",
+    "volume = ind_df['Volume']"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "07ef1e7e",
+   "metadata": {},
+   "source": [
+    "# Create new column (moving average)\n",
+    "ind_df['MA20'] = ind_df['Close'].rolling(window=20).mean()"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "9a008c8c",
+   "metadata": {},
+   "source": [
+    "# NumPy for maths\n",
+    "import numpy as np"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "7d72f578",
+   "metadata": {
+    "ExecuteTime": {
+     "end_time": "2026-04-07T13:37:07.441757700Z",
+     "start_time": "2026-04-07T13:37:07.414208100Z"
+    }
+   },
+   "source": [
+    "# Returns calculation\n",
+    "returns = ind_df['Close'].pct_change()  # Pandas actually does this"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "125861a0",
+   "metadata": {},
+   "source": [
+    "# Log returns (better for ML)\n",
+    "log_returns = np.log(ind_df['Close'] / ind_df['Close'].shift(1))"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "7fc79519",
+   "metadata": {},
+   "source": [
+    "# Random numbers (for testing)\n",
+    "np.random.seed(42)\n",
+    "noise = np.random.normal(0, 1, 100)\n"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "97074960",
+   "metadata": {},
+   "source": [
+    "# Train test split\n",
+    "from sklearn.model_selection import train_test_split\n",
+    "\n",
+    "# NEVER shuffle time series! Use chronological split\n",
+    "split_date = \"2023-01-01\"\n",
+    "train = ind_df[ind_df.index < split_date]\n",
+    "test = ind_df[ind_df.index >= split_date]\n",
+    "\n",
+    "X_train = train[['MA20', 'Volume']]  # Features\n",
+    "y_train = train['Target']             # What you predict\n",
+    "\n",
+    "X_test = test[['MA20', 'Volume']]\n",
+    "y_test = test['Target']"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "ff745bc1",
+   "metadata": {},
+   "source": [
+    "import pandas as pd\n",
+    "import yfinance as yf\n",
+    "import numpy as np\n"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "93eb017c",
+   "metadata": {},
+   "source": [
+    "# 2. FEATURE ENGINEERING\n",
+    "ind_df['Return'] = ind_df['Close'].pct_change()\n",
+    "ind_df['MA10'] = ind_df['Close'].rolling(10).mean()\n",
+    "ind_df['MA30'] = ind_df['Close'].rolling(30).mean()\n",
+    "ind_df['Volatility'] = ind_df['Return'].rolling(20).std()"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "1579d578",
+   "metadata": {},
+   "source": [
+    "# 3. CREATE TARGET (predict if price goes up tomorrow)\n",
+    "ind_df['Target'] = (ind_df['Close'].shift(-1) > ind_df['Close']).astype(int)"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "960cd944",
+   "metadata": {},
+   "source": [
+    "# 4. CLEAN\n",
+    "ind_df.dropna(inplace=True)"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "4b80d2a3",
+   "metadata": {
+    "scrolled": true
+   },
+   "source": [
+    "# 5. FEATURES vs TARGET\n",
+    "features = ['Return', 'MA10', 'MA30', 'Volatility']\n",
+    "X = ind_df[features]\n",
+    "y = ind_df['Target']"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "bdb8b3ec",
+   "metadata": {},
+   "source": [
+    "# 6. TIME-BASED SPLIT\n",
+    "split_idx = int(len(ind_df) * 0.8)\n",
+    "X_train, X_test = X[:split_idx], X[split_idx:]\n",
+    "y_train, y_test = y[:split_idx], y[split_idx:]"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "392995cb",
+   "metadata": {
+    "ExecuteTime": {
+     "end_time": "2026-04-07T13:37:07.807230200Z",
+     "start_time": "2026-04-07T13:37:07.775361400Z"
+    }
+   },
+   "source": [
+    "from sklearn.ensemble import RandomForestClassifier"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "3b16e899",
+   "metadata": {
+    "scrolled": true
+   },
+   "source": [
+    "\n",
+    "# 7. TRAIN MODEL\n",
+    "model = RandomForestClassifier(n_estimators=100, random_state=42)\n",
+    "model.fit(X_train, y_train)"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "e099f151",
+   "metadata": {},
+   "source": [
+    "from sklearn.metrics import accuracy_score"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "64e2f1b1",
+   "metadata": {
+    "scrolled": true
+   },
+   "source": [
+    "# 8. PREDICT & EVALUATE\n",
+    "y_pred = model.predict(X_test)\n",
+    "accuracy = accuracy_score(y_test, y_pred)\n",
+    "print(f\"Accuracy: {accuracy:.2%}\")"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "00ff1154",
+   "metadata": {},
+   "source": [
+    "# 9. FEATURE IMPORTANCE (what matters most?)\n",
+    "importance = pd.Series(model.feature_importances_, index=features)\n",
+    "print(\"\\nFeature Importance:\")\n",
+    "print(importance.sort_values(ascending=False))"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "506417b2",
+   "metadata": {},
+   "source": [
+    "# Importing confusion matrix tools\n",
+    "from sklearn.metrics import confusion_matrix, classification_report, ConfusionMatrixDisplay\n",
+    "import matplotlib.pyplot as plt\n",
+    "import seaborn as sns"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "0d2c529d",
+   "metadata": {
+    "scrolled": true
+   },
+   "source": [
+    "# Calculate confusion matrix\n",
+    "cm = confusion_matrix(y_test, y_pred)\n",
+    "\n",
+    "# Print raw numbers\n",
+    "print(\"Confusion Matrix (Raw Counts):\")\n",
+    "print(f\"True Negatives (predicted DOWN correctly):  {cm[0,0]}\")\n",
+    "print(f\"False Positives (predicted UP but was DOWN): {cm[0,1]}\")\n",
+    "print(f\"False Negatives (predicted DOWN but was UP): {cm[1,0]}\")\n",
+    "print(f\"True Positives (predicted UP correctly):     {cm[1,1]}\")\n",
+    "print(\"-\" * 50)\n",
+    "\n",
+    "# Calculate percentages\n",
+    "cm_percent = cm / cm.sum() * 100\n",
+    "print(\"\\nConfusion Matrix (Percentages):\")\n",
+    "print(f\"Correct Down: {cm_percent[0,0]:.1f}% | False Up:    {cm_percent[0,1]:.1f}%\")\n",
+    "print(f\"False Down:   {cm_percent[1,0]:.1f}% | Correct Up:  {cm_percent[1,1]:.1f}%\")"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "88939595",
+   "metadata": {
+    "scrolled": true
+   },
+   "source": [
+    "# Create beautiful confusion matrix visualization\n",
+    "fig, axes = plt.subplots(1, 2, figsize=(12, 5))\n",
+    "\n",
+    "# Plot 1: Raw counts\n",
+    "sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', ax=axes[0],\n",
+    "            xticklabels=['Predicted DOWN', 'Predicted UP'],\n",
+    "            yticklabels=['Actual DOWN', 'Actual UP'])\n",
+    "axes[0].set_title('Confusion Matrix (Counts)', fontsize=14, fontweight='bold')\n",
+    "axes[0].set_ylabel('True Label', fontsize=12)\n",
+    "axes[0].set_xlabel('Predicted Label', fontsize=12)\n",
+    "\n",
+    "# Plot 2: Percentages\n",
+    "cm_percent_viz = cm / cm.sum() * 100\n",
+    "sns.heatmap(cm_percent_viz, annot=True, fmt='.1f', cmap='RdYlGn', ax=axes[1],\n",
+    "            xticklabels=['Predicted DOWN', 'Predicted UP'],\n",
+    "            yticklabels=['Actual DOWN', 'Actual UP'],\n",
+    "            vmin=0, vmax=100)\n",
+    "axes[1].set_title('Confusion Matrix (Percentages)', fontsize=14, fontweight='bold')\n",
+    "axes[1].set_ylabel('True Label', fontsize=12)\n",
+    "axes[1].set_xlabel('Predicted Label', fontsize=12)\n",
+    "\n",
+    "plt.tight_layout()\n",
+    "plt.show()"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "c4de044c",
+   "metadata": {},
+   "source": [
+    "# Full classification report\n",
+    "print(\"\\n\" + \"=\"*60)\n",
+    "print(\"CLASSIFICATION REPORT\")\n",
+    "print(\"=\"*60)\n",
+    "print(classification_report(y_test, y_pred, \n",
+    "                            target_names=['DOWN', 'UP'],\n",
+    "                            digits=4))\n",
+    "\n",
+    "# Calculate additional metrics\n",
+    "from sklearn.metrics import precision_score, recall_score, f1_score\n",
+    "\n",
+    "precision = precision_score(y_test, y_pred)\n",
+    "recall = recall_score(y_test, y_pred)\n",
+    "f1 = f1_score(y_test, y_pred)\n",
+    "\n",
+    "print(\"\\n\" + \"=\"*60)\n",
+    "print(\"SUMMARY METRICS\")\n",
+    "print(\"=\"*60)\n",
+    "print(f\"Accuracy:     {accuracy_score(y_test, y_pred):.2%}\")\n",
+    "print(f\"Precision:    {precision:.2%}  (Of UP predictions, how many were actually UP)\")\n",
+    "print(f\"Recall:       {recall:.2%}     (Of actual UP days, how many did we catch)\")\n",
+    "print(f\"F1-Score:     {f1:.2%}      (Harmonic mean of precision & recall)\")"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "2a185b22",
+   "metadata": {},
+   "source": [
+    "# Check if model is biased\n",
+    "prediction_distribution = y_pred.mean()\n",
+    "actual_distribution = y_test.mean()\n",
+    "\n",
+    "print(\"\\n\" + \"=\"*60)\n",
+    "print(\"MODEL BIAS ANALYSIS\")\n",
+    "print(\"=\"*60)\n",
+    "print(f\"Model predicted UP: {prediction_distribution:.1%} of the time\")\n",
+    "print(f\"Actual UP days:     {actual_distribution:.1%} of the time\")\n",
+    "print(f\"Bias:               {abs(prediction_distribution - actual_distribution):.1%}\")\n",
+    "\n",
+    "if abs(prediction_distribution - actual_distribution) > 0.10:\n",
+    "    print(\"⚠️  WARNING: Model shows significant bias (>10%)\")\n",
+    "    print(\"   Consider adjusting class weights or threshold\")\n",
+    "else:\n",
+    "    print(\"✓ Model bias is within acceptable range\")"
+   ],
+   "outputs": [],
+   "execution_count": null
+  },
+  {
+   "cell_type": "code",
+   "id": "4342b6e1",
+   "metadata": {},
+   "source": [
+    "from sklearn.metrics import roc_curve, auc\n",
+    "\n",
+    "# Get prediction probabilities\n",
+    "y_pred_proba = model.predict_proba(X_test)[:, 1]\n",
+    "\n",
+    "# Calculate ROC curve\n",
+    "fpr, tpr, thresholds = roc_curve(y_test, y_pred_proba)\n",
+    "roc_auc = auc(fpr, tpr)\n",
+    "\n",
+    "# Plot ROC curve\n",
+    "plt.figure(figsize=(8, 6))\n",
+    "plt.plot(fpr, tpr, color='darkorange', lw=2, \n",
+    "         label=f'Random Forest (AUC = {roc_auc:.3f})')\n",
+    "plt.plot([0, 1], [0, 1], color='navy', lw=2, linestyle='--', \n",
+    "         label='Random Classifier (AUC = 0.5)')\n",
+    "plt.xlim([0.0, 1.0])\n",
+    "plt.ylim([0.0, 1.05])\n",
+    "plt.xlabel('False Positive Rate', fontsize=12)\n",
+    "plt.ylabel('True Positive Rate', fontsize=12)\n",
+    "plt.title('ROC Curve - Stock Direction Prediction', fontsize=14, fontweight='bold')\n",
+    "plt.legend(loc=\"lower right\")\n",
+    "plt.grid(alpha=0.3)\n",
+    "plt.show()\n",
+    "\n",
+    "print(f\"\\nROC AUC Score: {roc_auc:.3f}\")\n",
+    "print(\"Interpretation: AUC < 0.5 means model performs worse than random\")\n",
+    "print(\"                AUC = 0.5 means no predictive power\")\n",
+    "print(\"                AUC > 0.5 means some predictive ability\")"
+   ],
+   "outputs": [],
+   "execution_count": null
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3 (ipykernel)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.10.9"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
